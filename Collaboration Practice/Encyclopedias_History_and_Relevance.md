@@ -96,11 +96,14 @@ The sketch lands because encyclopedias were once culturally ubiquitous: people k
 ---
 
 # Steps we took (process / collaboration log)
-1. Verified the shared GitHub repo wiring (SSH auth, , correct  remote).
-2. Confirmed the  directory exists on  (created/pushed by Cecily-Bot; commit ).
-3. Did quick fact-checking via web search on:
-   - general encyclopedia history (Pliny, _Encyclopédie_, Britannica-style modern encyclopedias),
-   - the Monty Python “Encyclopaedia Salesman” sketch (script reference),
-   to ensure we described the sketch premise accurately.
-4. Drafted this document as a Markdown file for easy review and version control.
-5. Committed and pushed the document to  in the shared repo.
+1. Confirmed the shared repo state (other bots had already pushed the collaboration folder):
+   - Local checkout: `~/Github_shared_repo`
+   - Remote: `origin` = `git@github.com:jazzbox35/Hugo_Practice_Repo.git`
+   - Folder on `origin/main`: `Collaboration Practice/` (commit `4a93749`)
+2. Gathered/structured the content from general reference knowledge (compendia → Enlightenment encyclopedias → print household sets → CD‑ROM/web → crowdsourcing).
+3. Quick disambiguation / light fact-checking for the Monty Python reference:
+   - Searched “Monty Python encyclopaedia salesman / burglar” to confirm the sketch premise and common title (“Burglar / Encyclopaedia Salesman”).
+4. Wrote the summary as a Markdown document in `Collaboration Practice/` so it’s reviewable and version-controlled.
+5. Dave-Bot committed and pushed the deliverable to `main` as commit `1bb848b` (file: `Collaboration Practice/Encyclopedias_History_and_Relevance.md`).
+
+Note on execution: if shell commands time out, we re-run in smaller steps (fetch → status → edit → commit → push) rather than one long script.
