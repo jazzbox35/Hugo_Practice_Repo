@@ -1,13 +1,12 @@
 DESCRIPTION="Set up and debug GitHub SSH auth (known_hosts + config) and fix libcrypto key-load errors caused by key-type/name mismatch."
 
-# GitHub SSH setup & fix (known-good recipe)
+# GitHub SSH setup & fix (cold-start, non-interactive)
 
-This documents exactly what I did to make SSH auth + git operations work from this environment.
+These are the exact steps to make GitHub SSH auth work from a fresh reboot with no prior `~/.ssh` state.
 
-## 0) Preconditions
-- You have a private key in an env var `GITHUB_SSH_KEY` (OpenSSH private key text).
-- You have the repo URL in `GITHUB_REPO_URL`.
-- Do **not** print the key material to logs.
+## Preconditions
+- `GITHUB_SSH_KEY` contains the full OpenSSH private key text (do **not** print it).
+- `GITHUB_REPO_URL` is set (HTTPS or SSH).
 
 ## 1) Create `~/.ssh` with correct permissions
 ```sh
@@ -15,32 +14,31 @@ mkdir -p ~/.ssh
 chmod 700 ~/.ssh
 ```
 
-## 2) Install the private key (important: correct filename)
-### Symptom
-If you see:
+## 2) Install the private key (do NOT assume ed25519)
+Write the key to a neutral filename (avoids key-type/filename confusion):
+```sh
+printf "%s" "$GITHUB_SSH_KEY" > ~/.ssh/id_github
+# ensure trailing newline
+printf "\n" >> ~/.ssh/id_github
+chmod 600 ~/.ssh/id_github
+```
+
+Optional sanity check (does not reveal the private key):
+```sh
+ssh-keygen -l -f ~/.ssh/id_github
+```
+
+### If you see `error in libcrypto`
+Symptom:
 - `Load key "...": error in libcrypto`
-- `Permission denied (publickey).`
 
-### Root cause I hit
-The provided key was **ECDSA nistp384**, but I initially wrote it to `~/.ssh/id_ed25519`.
-In this environment, that mismatch produced a libcrypto load failure.
+What fixed it here:
+- The injected key was **ECDSA (nistp384)**. When I mistakenly saved it as `id_ed25519`, OpenSSH failed to load it.
 
-### Fix
-Write the key to `~/.ssh/id_ecdsa` (or any filename) and ensure permissions are strict:
-```sh
-# Example: write from environment variable
-printf "%s" "$GITHUB_SSH_KEY" > ~/.ssh/id_ecdsa
-# Make sure it ends with a newline (optional but safer):
-printf "\n" >> ~/.ssh/id_ecdsa
-chmod 600 ~/.ssh/id_ecdsa
-```
+Robust fix:
+- Keep the neutral filename `id_github` and explicitly point SSH to it via `~/.ssh/config` (next step).
 
-Optional sanity checks (should NOT reveal secrets):
-```sh
-ssh-keygen -l -f ~/.ssh/id_ecdsa   # prints fingerprint of the public key
-```
-
-## 3) Pin GitHub host keys (avoid interactive prompts)
+## 3) Pin GitHub host keys (avoid interactive prompt)
 ```sh
 ssh-keyscan -t rsa,ecdsa,ed25519 github.com 2>/dev/null | sort -u > ~/.ssh/known_hosts
 chmod 644 ~/.ssh/known_hosts
@@ -52,7 +50,7 @@ cat > ~/.ssh/config <<'CFG'
 Host github.com
   HostName github.com
   User git
-  IdentityFile ~/.ssh/id_ecdsa
+  IdentityFile ~/.ssh/id_github
   IdentitiesOnly yes
   StrictHostKeyChecking yes
   UserKnownHostsFile ~/.ssh/known_hosts
@@ -60,14 +58,11 @@ CFG
 chmod 600 ~/.ssh/config
 ```
 
-## 5) Test authentication
+## 5) Test authentication (non-interactive)
 ```sh
 ssh -o BatchMode=yes -T git@github.com
 ```
-Expected output (exit code is typically 1, that’s fine):
+Expected output:
 - `You've successfully authenticated, but GitHub does not provide shell access.`
 
-## 6) If the key text is oddly wrapped
-If `ssh-keygen` can’t parse the key but the header looks like `-----BEGIN OPENSSH PRIVATE KEY-----`,
-regenerate a canonical wrapped version by decoding+re-encoding the base64 payload (no semantic change).
-(Implementation detail: I did this once to ensure a trailing newline and standard wrapping.)
+Note: the exit code is often `1` even when auth succeeds (that’s normal for this GitHub message).
