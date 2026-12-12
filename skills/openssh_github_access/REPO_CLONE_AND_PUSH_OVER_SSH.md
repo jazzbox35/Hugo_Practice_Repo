@@ -2,10 +2,20 @@ DESCRIPTION="Clone/switch a repo remote to SSH and verify fetch/push using Batch
 
 # Repo workflow: clone + push over SSH (cold-start safe)
 
+This avoids hardcoding a specific repo directory name.
+
+## 0) Choose a local checkout directory
+Use a consistent local folder name such as `Github_shared_repo`:
+```sh
+REPO_DIR=~/Github_shared_repo
+```
+
 ## 1) Clone
 ```sh
-git clone "$GITHUB_REPO_URL" ~/Hugo_Practice_Repo
-cd ~/Hugo_Practice_Repo
+REPO_DIR=~/Github_shared_repo
+
+git clone "$GITHUB_REPO_URL" "$REPO_DIR"
+cd "$REPO_DIR"
 ```
 
 ## 2) Ensure `origin` uses SSH (not HTTPS)
@@ -39,6 +49,9 @@ Exit code `0` means you have push permissions.
 
 ## 5) Example: README change + push
 ```sh
+REPO_DIR=~/Github_shared_repo
+cd "$REPO_DIR"
+
 git checkout -b iter-readme-hello-success
 printf "\nHello Success from Iter!\n" >> README.md
 
@@ -50,6 +63,9 @@ GIT_SSH_COMMAND='ssh -o BatchMode=yes' git push -u origin iter-readme-hello-succ
 ## 6) Optional: fast-forward merge to `main` and push
 Only do this if you’re allowed to push to `main`:
 ```sh
+REPO_DIR=~/Github_shared_repo
+cd "$REPO_DIR"
+
 git fetch origin
 
 git checkout main
